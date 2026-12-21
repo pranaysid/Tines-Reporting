@@ -212,6 +212,27 @@
   }
   .nav-btn:hover { background: var(--border); border-color: var(--accent); color: var(--accent); }
 
+  /* RTR GUIDE — fixed top-center */
+  .rtr-btn {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 9999;
+    background: var(--surface);
+    border: 1px solid var(--border-bright);
+    color: var(--text);
+    padding: 9px 16px;
+    border-radius: 8px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    text-decoration: none;
+    transition: all 0.2s;
+    white-space: nowrap;
+    backdrop-filter: blur(12px);
+  }
+  .rtr-btn:hover { background: var(--border); border-color: var(--accent); color: var(--accent); }
+
   /* MAIN CARD */
   .card-main {
     background: var(--surface);
@@ -434,7 +455,8 @@
 
   <!-- Nav to Analyst Lookup -->
   <a class="nav-btn" href="/analyst/">👥 Analyst Lookup</a>
-  <a class="nav-btn" style="top:100px" href="roster.html">📅 Roster</a> 
+  <a class="nav-btn" style="top:100px" href="roster.html">📅 Roster</a>
+  <a class="rtr-btn" href="rtr-guide.html">📋 RTR and Live Response Guide</a>
   <div class="card-main">
 
     <div class="header">

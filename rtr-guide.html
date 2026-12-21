@@ -1,0 +1,1745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RTR &amp; Live Response Guide — Tines Shift Dashboard</title>
+<meta name="description" content="Side-by-side CrowdStrike Falcon RTR vs. Microsoft Defender Live Response command reference, persistence investigation steps, and CrowdStrike Advanced Event Search queries with one-click copy.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1421;
+    --surface: #111822;
+    --surface2: #161b22;
+    --code-bg: #0a1019;
+    --border: #21262d;
+    --border-bright: #30363d;
+    --accent: #58a6ff;
+    --accent2: #3fb950;
+    --accent3: #f78166;
+    --accent4: #d29922;
+    --text: #e6edf3;
+    --text-muted: #7d8590;
+    --text-dim: #484f58;
+
+    /* L2-only highlight (matches pink highlight in source guide) */
+    --l2-bg: rgba(244, 114, 182, 0.11);
+    --l2-bg-hover: rgba(244, 114, 182, 0.16);
+    --l2-border: rgba(244, 114, 182, 0.38);
+    --l2-text: #f9a8d4;
+
+    /* Highlighted warning (matches yellow highlight in source guide) */
+    --warn-bg: rgba(210, 153, 34, 0.16);
+    --warn-border: rgba(210, 153, 34, 0.42);
+    --warn-text: #e3b341;
+
+    /* Platform badges */
+    --cs-color: #3fb950;
+    --cs-bg: rgba(63, 185, 80, 0.12);
+    --cs-border: rgba(63, 185, 80, 0.32);
+    --md-color: #58a6ff;
+    --md-bg: rgba(88, 166, 255, 0.12);
+    --md-border: rgba(88, 166, 255, 0.32);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+    line-height: 1.55;
+    min-height: 100vh;
+    padding: 24px 20px 56px;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(88,166,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(88,166,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    top: -220px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 720px;
+    height: 520px;
+    background: radial-gradient(circle, rgba(88,166,255,0.06) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrapper {
+    position: relative;
+    z-index: 1;
+    max-width: 1220px;
+    margin: 0 auto;
+  }
+
+  /* ── TOP BAR ── */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text-muted);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 0.4px;
+  }
+
+  .brand-logo { height: 22px; width: auto; }
+
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .nav-btn {
+    background: var(--surface);
+    border: 1px solid var(--border-bright);
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    text-decoration: none;
+    transition: all 0.2s;
+    white-space: nowrap;
+    backdrop-filter: blur(12px);
+  }
+  .nav-btn:hover {
+    background: var(--border);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* ── MAIN CARD ── */
+  .card-main {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 32px;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+  }
+
+  .hero {
+    text-align: center;
+    padding-bottom: 24px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  h1 {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: clamp(22px, 3vw, 28px);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+
+  .hero-sub {
+    font-size: 14px;
+    color: var(--text-muted);
+    max-width: 780px;
+    margin: 0 auto 18px;
+  }
+
+  .legend-row {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border-bright);
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+  }
+
+  .badge-cs { color: var(--cs-color); background: var(--cs-bg); border-color: var(--cs-border); }
+  .badge-md { color: var(--md-color); background: var(--md-bg); border-color: var(--md-border); }
+  .badge-l2 { color: var(--l2-text); background: var(--l2-bg); border-color: var(--l2-border); }
+  .badge-warn { color: var(--warn-text); background: var(--warn-bg); border-color: var(--warn-border); }
+
+  /* ── TOOLBAR (JUMP NAV + SEARCH + FILTERS) ── */
+  .sticky-controls {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(17, 24, 34, 0.98);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border-bright);
+    border-radius: 0 0 10px 10px;
+    padding: 12px 14px;
+    margin-bottom: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+  }
+
+  .controls-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .search-wrap {
+    position: relative;
+    flex: 1 1 260px;
+    min-width: 220px;
+  }
+
+  .search-input {
+    width: 100%;
+    background: var(--code-bg);
+    border: 1px solid var(--border-bright);
+    color: var(--text);
+    padding: 8px 34px 8px 12px;
+    border-radius: 8px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-input:focus { border-color: var(--accent); }
+  .search-input::placeholder { color: var(--text-dim); }
+
+  .search-clear {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: 15px;
+    cursor: pointer;
+    padding: 2px 6px;
+    display: none;
+    line-height: 1;
+  }
+  .search-clear.visible { display: block; }
+  .search-clear:hover { color: var(--text); }
+
+  .filter-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .filter-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    padding: 6px 11px;
+    border-radius: 6px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.18s;
+    white-space: nowrap;
+  }
+  .filter-btn:hover {
+    border-color: var(--border-bright);
+    color: var(--text);
+  }
+  .filter-btn.active {
+    background: rgba(88, 166, 255, 0.14);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .filter-btn[data-filter="cs"].active {
+    background: var(--cs-bg);
+    border-color: var(--cs-border);
+    color: var(--cs-color);
+  }
+  .filter-btn[data-l2-toggle].active {
+    background: var(--l2-bg);
+    border-color: var(--l2-border);
+    color: var(--l2-text);
+  }
+
+  .jump-nav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+  }
+
+  .jump-link {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    text-decoration: none;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: var(--surface2);
+    border: 1px solid transparent;
+    transition: all 0.18s;
+    white-space: nowrap;
+  }
+  .jump-link:hover {
+    color: var(--accent);
+    border-color: var(--border-bright);
+    background: #1c2128;
+  }
+
+  .match-status {
+    margin-left: auto;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  /* ── SECTIONS ── */
+  .section {
+    scroll-margin-top: 128px;
+    margin-bottom: 38px;
+  }
+  .section:last-child { margin-bottom: 0; }
+
+  .section h2 {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--text);
+    padding-bottom: 10px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--border-bright);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .section-num {
+    color: var(--accent);
+    font-size: 13px;
+    background: rgba(88, 166, 255, 0.1);
+    border: 1px solid rgba(88, 166, 255, 0.28);
+    padding: 2px 8px;
+    border-radius: 6px;
+  }
+
+  .section h3 {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--accent);
+    margin: 22px 0 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .prose {
+    font-size: 13.5px;
+    color: #c9d1d9;
+    margin-bottom: 12px;
+  }
+
+  .prose strong { color: var(--text); font-weight: 600; }
+
+  .sub-list {
+    margin: 8px 0 14px 20px;
+    font-size: 13.5px;
+    color: #c9d1d9;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .sub-list li::marker { color: var(--accent); }
+
+  /* ── L2 NOTICE BANNER ── */
+  .l2-banner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 10px;
+    padding: 9px 14px;
+    background: var(--l2-bg);
+    border: 1px solid var(--l2-border);
+    border-radius: 8px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--l2-text);
+    text-align: center;
+  }
+
+  /* ── CALLOUTS ── */
+  .callout {
+    background: var(--surface2);
+    border: 1px solid var(--border-bright);
+    border-radius: 8px;
+    padding: 13px 16px;
+    margin: 12px 0 14px;
+    font-size: 13px;
+    color: #c9d1d9;
+  }
+  .callout-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    margin-bottom: 5px;
+    color: var(--accent);
+  }
+  .callout.warn {
+    background: var(--warn-bg);
+    border-color: var(--warn-border);
+    color: #f3e5b8;
+  }
+  .callout.warn .callout-title { color: var(--warn-text); }
+  .callout.danger {
+    background: var(--l2-bg);
+    border-color: var(--l2-border);
+    color: #f9d7ea;
+  }
+  .callout.danger .callout-title { color: var(--l2-text); }
+
+  /* ── TABLE ── */
+  .table-wrap {
+    border: 1px solid var(--border-bright);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--surface2);
+  }
+
+  table.cmd-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  .cmd-table thead th {
+    background: #172338;
+    color: var(--text);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border-bright);
+    border-right: 1px solid var(--border);
+    letter-spacing: 0.2px;
+  }
+  .cmd-table thead th:last-child { border-right: none; }
+  .cmd-table thead th.col-action { width: 20%; }
+  .cmd-table thead th.col-cs,
+  .cmd-table thead th.col-md { width: 40%; }
+
+  .cmd-table tbody tr {
+    transition: background 0.15s;
+  }
+  .cmd-table tbody tr:hover { background: rgba(255, 255, 255, 0.02); }
+  .cmd-table tbody tr.l2-row {
+    background: var(--l2-bg);
+  }
+  .cmd-table tbody tr.l2-row:hover {
+    background: var(--l2-bg-hover);
+  }
+
+  .cmd-table tbody td {
+    padding: 13px 14px;
+    vertical-align: top;
+    border-bottom: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+  }
+  .cmd-table tbody tr:last-child td { border-bottom: none; }
+  .cmd-table tbody td:last-child { border-right: none; }
+
+  .cmd-table td.action-cell {
+    font-weight: 600;
+    color: var(--text);
+    font-size: 13px;
+  }
+
+  .l2-tag {
+    display: inline-block;
+    margin-top: 6px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--l2-text);
+    background: rgba(244, 114, 182, 0.16);
+    border: 1px solid var(--l2-border);
+    padding: 2px 7px;
+    border-radius: 4px;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+  }
+
+  /* Column visibility when platform filter active */
+  table.mode-cs .col-md,
+  table.mode-cs td.md-cell { display: none; }
+  table.mode-cs thead th.col-cs { width: 80%; border-right: none; }
+  table.mode-cs tbody td.cs-cell { border-right: none; }
+
+  table.mode-md .col-cs,
+  table.mode-md td.cs-cell { display: none; }
+  table.mode-md thead th.col-md { width: 80%; }
+
+  /* ── COMMAND BOX + COPY BUTTON ── */
+  .cmd-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .cmd-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--code-bg);
+    border: 1px solid var(--border-bright);
+    border-radius: 7px;
+    padding: 8px 10px;
+  }
+
+  .cmd-box.multiline {
+    align-items: flex-start;
+    padding: 12px 14px;
+  }
+
+  .cmd-box code,
+  .cmd-box pre {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    color: #93c5fd;
+    background: none;
+    margin: 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .cmd-table tr.l2-row .cmd-box code {
+    color: #fbcfe8;
+  }
+
+  .cmd-prompt {
+    color: var(--text-dim);
+    user-select: none;
+    margin-right: 6px;
+  }
+
+  .cmd-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .cmd-note {
+    font-size: 12px;
+    color: #c9d1d9;
+    line-height: 1.45;
+  }
+
+  .cmd-note-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 12px;
+    color: #c9d1d9;
+  }
+
+  .inline-highlight-warn {
+    display: inline-block;
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    color: var(--warn-text);
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-weight: 600;
+    margin-top: 2px;
+  }
+
+  .inline-cmd-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--code-bg);
+    border: 1px solid var(--border-bright);
+    border-radius: 5px;
+    padding: 2px 5px 2px 7px;
+    vertical-align: middle;
+    margin: 1px 2px;
+    max-width: 100%;
+  }
+
+  .inline-cmd-wrap code {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: #93c5fd;
+    word-break: break-word;
+  }
+
+  .copy-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: var(--surface2);
+    border: 1px solid var(--border-bright);
+    color: var(--text-muted);
+    padding: 5px 9px;
+    border-radius: 6px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.16s;
+    white-space: nowrap;
+  }
+
+  .copy-btn:hover {
+    background: #1f2937;
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .copy-btn.copied {
+    background: rgba(63, 185, 80, 0.15);
+    border-color: var(--accent2);
+    color: var(--accent2);
+  }
+
+  .copy-btn.mini {
+    padding: 2px 6px;
+    font-size: 10px;
+    border-radius: 4px;
+    gap: 3px;
+  }
+
+  .copy-btn svg {
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+  }
+  .copy-btn.mini svg {
+    width: 10px;
+    height: 10px;
+  }
+
+  /* ── DETAIL CARDS (SECTIONS 1.1, 1.2, 2, 3, 4) ── */
+  .two-col {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 14px;
+  }
+
+  .info-panel {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+  }
+
+  .info-panel h3 {
+    margin-top: 0;
+    margin-bottom: 10px;
+  }
+
+  .query-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+    margin-bottom: 14px;
+  }
+  .query-card h3 {
+    margin-top: 0;
+    margin-bottom: 6px;
+  }
+
+  .hive-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 10px 0 12px;
+  }
+
+  .hive-card {
+    background: var(--code-bg);
+    border: 1px solid var(--border-bright);
+    border-radius: 7px;
+    padding: 10px 12px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--cs-color);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  /* ── CHECKLIST ── */
+  .checklist-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+
+  .checklist-progress {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--accent2);
+  }
+
+  .checklist-reset {
+    background: var(--surface2);
+    border: 1px solid var(--border-bright);
+    color: var(--text-muted);
+    padding: 5px 11px;
+    border-radius: 6px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.16s;
+  }
+  .checklist-reset:hover {
+    border-color: var(--accent3);
+    color: var(--accent3);
+  }
+
+  .checklist {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .check-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: border-color 0.16s, background 0.16s;
+    font-size: 13.5px;
+    color: #c9d1d9;
+  }
+  .check-item:hover {
+    border-color: var(--border-bright);
+    background: #1a2029;
+  }
+  .check-item input[type="checkbox"] {
+    margin-top: 3px;
+    width: 16px;
+    height: 16px;
+    accent-color: var(--accent2);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .check-item.done {
+    border-color: rgba(63, 185, 80, 0.3);
+    background: rgba(63, 185, 80, 0.06);
+  }
+  .check-item.done .check-text {
+    color: var(--text-muted);
+    text-decoration: line-through;
+    text-decoration-color: rgba(63, 185, 80, 0.5);
+  }
+
+  /* ── EMPTY SEARCH STATE ── */
+  .empty-state {
+    display: none;
+    text-align: center;
+    padding: 30px 18px;
+    border: 1px dashed var(--border-bright);
+    border-radius: 10px;
+    color: var(--text-muted);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    margin-bottom: 24px;
+  }
+  .empty-state.visible { display: block; }
+
+  /* ── HIDDEN BY FILTER ── */
+  .filter-hidden { display: none !important; }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(16px);
+    background: #16231c;
+    border: 1px solid var(--accent2);
+    color: var(--accent2);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    padding: 9px 16px;
+    border-radius: 8px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    z-index: 9999;
+    max-width: min(92vw, 560px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* ── FOOTER ── */
+  .footer {
+    margin-top: 22px;
+    text-align: center;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 0.5px;
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 860px) {
+    .two-col, .hive-grid { grid-template-columns: 1fr; }
+    .card-main { padding: 20px 16px; }
+    .sticky-controls { position: static; }
+  }
+
+  @media (max-width: 760px) {
+    .cmd-table thead { display: none; }
+    .cmd-table,
+    .cmd-table tbody,
+    .cmd-table tr,
+    .cmd-table td {
+      display: block;
+      width: 100%;
+    }
+    .cmd-table tbody tr {
+      border-bottom: 1px solid var(--border-bright);
+      padding: 12px;
+    }
+    .cmd-table tbody tr:last-child { border-bottom: none; }
+    .cmd-table tbody td {
+      border: none;
+      padding: 6px 0;
+    }
+    .cmd-table tbody td.action-cell {
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 6px;
+    }
+    .cmd-table tbody td.cs-cell::before,
+    .cmd-table tbody td.md-cell::before {
+      content: attr(data-label);
+      display: block;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 6px;
+    }
+    .cmd-table tbody td.cs-cell::before { color: var(--cs-color); }
+    .cmd-table tbody td.md-cell::before { color: var(--md-color); }
+    .match-status { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrapper">
+  <header class="topbar">
+    <div class="brand">
+      <img src="tines-removebg-preview.png" alt="Tines" class="brand-logo" onerror="this.style.display='none'">
+      <span>Tines Shift Dashboard / Playbook</span>
+    </div>
+    <nav class="topbar-actions" aria-label="Dashboard navigation">
+      <a class="nav-btn" href="roster.html">📅 Roster</a>
+      <a class="nav-btn" href="index.html">← Dashboard</a>
+    </nav>
+  </header>
+
+  <main class="card-main">
+    <div class="hero">
+      <h1>Endpoint Live Response Playbook</h1>
+      <p class="hero-sub">CrowdStrike Falcon RTR vs. Microsoft Defender Live Response, and CrowdStrike Advanced Event Search Methodology</p>
+      <div class="legend-row">
+        <span class="badge badge-cs">CrowdStrike Falcon RTR</span>
+        <span class="badge badge-md">Microsoft Defender Live Response</span>
+        <span class="badge badge-l2">Pink Rows = L2 Team Only</span>
+        <span class="badge badge-warn">Yellow = Caution / Unencrypted</span>
+      </div>
+    </div>
+
+    <!-- Search, Filter, and Jump Nav -->
+    <div class="sticky-controls" role="region" aria-label="Guide controls">
+      <div class="controls-row">
+        <div class="search-wrap">
+          <input
+            type="search"
+            id="commandSearch"
+            class="search-input"
+            placeholder="Filter commands, paths, queries (e.g. registry, getfile, PID)..."
+            aria-label="Filter commands, paths, and queries"
+          >
+          <button type="button" id="searchClear" class="search-clear" aria-label="Clear search">&times;</button>
+        </div>
+        <div class="filter-group" role="group" aria-label="Platform filters">
+          <button type="button" class="filter-btn active" data-filter="all" id="filterAll">All Platforms</button>
+          <button type="button" class="filter-btn" data-filter="cs" id="filterCs">CrowdStrike RTR</button>
+          <button type="button" class="filter-btn" data-filter="md" id="filterMd">Defender LR</button>
+          <button type="button" class="filter-btn" data-l2-toggle="true" id="filterL2">L2 Only</button>
+        </div>
+      </div>
+      <nav class="jump-nav" aria-label="Jump to section">
+        <a class="jump-link" href="#section-1">1. Command Reference</a>
+        <a class="jump-link" href="#section-2">2. Scheduled Tasks</a>
+        <a class="jump-link" href="#section-3">3. Registry Persistence</a>
+        <a class="jump-link" href="#section-4">4. Event Search</a>
+        <a class="jump-link" href="#section-5">5. Summary Checklist</a>
+        <span class="match-status" id="matchStatus" aria-live="polite">10 commands · 5 sections</span>
+      </nav>
+    </div>
+
+    <div class="empty-state" id="emptyState">
+      No matching commands or sections found. Try clearing the search or toggling off the L2 filter.
+    </div>
+
+    <!-- ══════════ SECTION 1 ══════════ -->
+    <section class="section" id="section-1">
+      <h2><span class="section-num">1</span> Live Response — Side-by-Side Command Reference</h2>
+      <p class="prose">
+        Both platforms give an analyst an interactive (or semi-interactive) session on the remote endpoint without requiring physical (or) RDP access. The core investigative actions map closely between the two platforms, though <strong>exact command syntax differs</strong>.
+      </p>
+
+      <div class="table-wrap" id="commandTableWrap">
+        <table class="cmd-table" id="commandTable">
+          <thead>
+            <tr>
+              <th class="col-action">Action / Objective</th>
+              <th class="col-cs">CrowdStrike Falcon RTR</th>
+              <th class="col-md">Microsoft Defender Live Response</th>
+            </tr>
+          </thead>
+          <tbody>
+            <!-- Row 1: cd -->
+            <tr data-searchable="change directory cd downloads users">
+              <td class="action-cell">Change directory</td>
+              <td class="cs-cell" data-label="CrowdStrike Falcon RTR">
+                <div class="cmd-box">
+                  <code>cd C:\Users\&lt;user&gt;\Downloads</code>
+                  <button type="button" class="copy-btn" data-copy="cd C:\Users\<user>\Downloads" aria-label="Copy CrowdStrike change directory command"></button>
+                </div>
+              </td>
+              <td class="md-cell" data-label="Microsoft Defender Live Response">
+                <div class="cmd-box">
+                  <code>cd C:\Users\&lt;user&gt;\Downloads</code>
+                  <button type="button" class="copy-btn" data-copy="cd C:\Users\<user>\Downloads" aria-label="Copy Defender change directory command"></button>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Row 2: ls / dir -->
+            <tr data-searchable="list directory contents ls dir">
+              <td class="action-cell">List directory contents</td>
+              <td class="cs-cell" data-label="CrowdStrike Falcon RTR">
+                <div class="cmd-box">
+                  <code>ls</code>
+                  <button type="button" class="copy-btn" data-copy="ls" aria-label="Copy CrowdStrike ls command"></button>
+                </div>
+              </td>
+              <td class="md-cell" data-label="Microsoft Defender Live Response">
+                <div class="cmd-stack">
+                  <div class="cmd-box">
+                    <code>ls</code>
+                    <button type="button" class="copy-btn" data-copy="ls" aria-label="Copy Defender ls command"></button>
+                  </div>
+                  <div class="cmd-box">
+                    <code>dir</code>
+                    <button type="button" class="copy-btn" data-copy="dir" aria-label="Copy Defender dir command"></button>
+                  </div>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Row 3: cat -->
+            <tr data-searchable="view file content in-session cat suspicious.txt getfile run runscript">
+              <td class="action-cell">View a file's content in-session</td>
+              <td class="cs-cell" data-label="CrowdStrike Falcon RTR">
+                <div class="cmd-box">
+                  <code>cat suspicious.txt</code>
+                  <button type="button" class="copy-btn" data-copy="cat suspicious.txt" aria-label="Copy CrowdStrike cat command"></button>
+                </div>
+              </td>
+              <td class="md-cell" data-label="Microsoft Defender Live Response">
+                <p class="cmd-note">
+                  No native <strong>"cat"</strong>. Pull the file with
+                  <span class="inline-cmd-wrap">
+                    <code>getfile</code>
+                    <button type="button" class="copy-btn mini" data-copy="getfile" aria-label="Copy getfile command"></button>
+                  </span>,
+                  then open it locally, (or) use
+                  <span class="inline-cmd-wrap">
+                    <code>run</code>
+                    <button type="button" class="copy-btn mini" data-copy="run" aria-label="Copy run command"></button>
+                  </span> /
+                  <span class="inline-cmd-wrap">
+                    <code>runscript</code>
+                    <button type="button" class="copy-btn mini" data-copy="runscript" aria-label="Copy runscript command"></button>
+                  </span>.
+                </p>
+              </td>
+            </tr>
+
+            <!-- Row 4: get / getfile -->
+            <tr data-searchable="retrieve file analysis get getfile filename.exe compressed password encrypted infected">
+              <td class="action-cell">Retrieve a file for analysis</td>
+              <td class="cs-cell" data-label="CrowdStrike Falcon RTR">
+                <div class="cmd-stack">
+                  <div class="cmd-box">
+                    <code>get "filename.exe"</code>
+                    <button type="button" class="copy-btn" data-copy="get &quot;filename.exe&quot;" aria-label="Copy CrowdStrike get command"></button>
+                  </div>
+                  <ul class="cmd-note-list">
+                    <li>→ compressed + password-protected (pwd:
+                      <span class="inline-cmd-wrap">
+                        <code>infected</code>
+                        <button type="button" class="copy-btn mini" data-copy="infected" aria-label="Copy archive password infected"></button>
+                      </span>)
+                    </li>
+                  </ul>
+                </div>
+              </td>
+              <td class="md-cell" data-label="Microsoft Defender Live Response">
+                <div class="cmd-stack">
+                  <div class="cmd-box">
+                    <code>getfile "filename.exe"</code>
+                    <button type="button" class="copy-btn" data-copy="getfile &quot;filename.exe&quot;" aria-label="Copy Defender getfile command"></button>
+                  </div>
+                  <ul class="cmd-note-list">
+                    <li>→ file is NOT encrypted</li>
+                    <li><span class="inline-highlight-warn">→ do NOT pull file directly as it is unencrypted</span></li>
+                  </ul>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Row 5: kill (L2 ONLY) -->
+            <tr class="l2-row" data-l2="true" data-searchable="terminate running process kill pid l2">
+              <td class="action-cell">
+                Terminate a running process
+                <div><span class="l2-tag">L2 Team Only</span></div>
+              </td>
+              <td class="cs-cell" data-label="CrowdStrike Falcon RTR">
+                <div class="cmd-box">
+                  <code>kill &lt;PID&gt;</code>
+                  <button type="button" class="copy-btn" data-copy="kill <PID>" aria-label="Copy CrowdStrike kill command"></button>
+                </div>
+              </td>
+              <td class="md-cell" data-label="Microsoft Defender Live Response">
+                <div class="cmd-box">
+                  <code>kill &lt;PID&gt;</code>
+                  <button type="button" class="copy-btn" data-copy="kill <PID>" aria-label="Copy Defender kill command"></button>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Row 6: rm / remediate file (L2 ONLY) -->
+            <tr class="l2-row" data-l2="true" data-searchable="delete malicious file rm remediate quarantine undo rollback cache permanent l2">
+              <td class="action-cell">
+                Delete a malicious file (rm / remediate)
+                <div><span class="l2-tag">L2 Team Only</span></div>
+              </td>
+              <td class="cs-cell" data-label="CrowdStrike Falcon RTR">
+                <div class="cmd-stack">
+                  <div class="cmd-box">
+                    <code>rm "C:\path\filename.exe"</code>
+                    <button type="button" class="copy-btn" data-copy="rm &quot;C:\path\filename.exe&quot;" aria-label="Copy CrowdStrike rm command"></button>
+                  </div>
+                  <ul class="cmd-note-list">
+                    <li>→ permanent deletion, immediate — NOT a quarantine</li>
+                    <li>→ no cache, no rollback, even in the same session</li>
+                  </ul>
+                </div>
+              </td>
+              <td class="md-cell" data-label="Microsoft Defender Live Response">
+                <div class="cmd-stack">
+                  <div class="cmd-box">
+                    <code>remediate file "C:\path\filename.exe"</code>
+                    <button type="button" class="copy-btn" data-copy="remediate file &quot;C:\path\filename.exe&quot;" aria-label="Copy Defender remediate file command"></button>
+                  </div>
+                  <ul class="cmd-note-list">
+                    <li>→ permanent deletion from the host — NOT a quarantine</li>
+                    <li>→ a copy is cached in the cloud for that session only</li>
+                    <li>→
+                      <span class="inline-cmd-wrap">
+                        <code>undo</code>
+                        <button type="button" class="copy-btn mini" data-copy="undo" aria-label="Copy Defender undo command"></button>
+                      </span>
+                      restores it, but only within that same session
+                    </li>
+                  </ul>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Row 7: scheduled tasks filesystem -->
+            <tr data-searchable="view scheduled tasks filesystem ls system32 tasks scheduledtasks">
+              <td class="action-cell">View scheduled tasks (filesystem)</td>
+              <td class="cs-cell" data-label="CrowdStrike Falcon RTR">
+                <div class="cmd-box">
+                  <code>ls C:\Windows\System32\Tasks\</code>
+                  <button type="button" class="copy-btn" data-copy="ls C:\Windows\System32\Tasks\" aria-label="Copy CrowdStrike scheduled tasks filesystem command"></button>
+                </div>
+              </td>
+              <td class="md-cell" data-label="Microsoft Defender Live Response">
+                <div class="cmd-stack">
+                  <div class="cmd-box">
+                    <code>ls C:\Windows\System32\Tasks</code>
+                    <button type="button" class="copy-btn" data-copy="ls C:\Windows\System32\Tasks" aria-label="Copy Defender scheduled tasks ls command"></button>
+                  </div>
+                  <div class="cmd-box">
+                    <code>scheduledtasks</code>
+                    <button type="button" class="copy-btn" data-copy="scheduledtasks" aria-label="Copy Defender scheduledtasks command"></button>
+                  </div>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Row 8: scheduled tasks registry -->
+            <tr data-searchable="view scheduled tasks registry reg query hklm schedule">
+              <td class="action-cell">View scheduled tasks (registry)</td>
+              <td class="cs-cell" data-label="CrowdStrike Falcon RTR">
+                <div class="cmd-box">
+                  <code>reg query "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule"</code>
+                  <button type="button" class="copy-btn" data-copy="reg query &quot;HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule&quot;" aria-label="Copy CrowdStrike scheduled tasks registry query"></button>
+                </div>
+              </td>
+              <td class="md-cell" data-label="Microsoft Defender Live Response">
+                <div class="cmd-box">
+                  <code>registry "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule"</code>
+                  <button type="button" class="copy-btn" data-copy="registry &quot;HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule&quot;" aria-label="Copy Defender scheduled tasks registry command"></button>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Row 9: Run-key persistence -->
+            <tr data-searchable="view run-key persistence startup apps reg query registry hku sid hkcu currentversion run">
+              <td class="action-cell">View Run-key persistence (startup apps)</td>
+              <td class="cs-cell" data-label="CrowdStrike Falcon RTR">
+                <div class="cmd-box">
+                  <code>reg query "HKU\&lt;SID&gt;\SOFTWARE\Microsoft\Windows\CurrentVersion\Run"</code>
+                  <button type="button" class="copy-btn" data-copy="reg query &quot;HKU\<SID>\SOFTWARE\Microsoft\Windows\CurrentVersion\Run&quot;" aria-label="Copy CrowdStrike Run key registry query"></button>
+                </div>
+              </td>
+              <td class="md-cell" data-label="Microsoft Defender Live Response">
+                <div class="cmd-box">
+                  <code>registry "HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Run"</code>
+                  <button type="button" class="copy-btn" data-copy="registry &quot;HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Run&quot;" aria-label="Copy Defender Run key registry command"></button>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Row 10: delete registry (L2 ONLY) -->
+            <tr class="l2-row" data-l2="true" data-searchable="delete registry value key reg delete remediate run runscript elevated l2">
+              <td class="action-cell">
+                Delete a registry value or key
+                <div><span class="l2-tag">L2 Team Only</span></div>
+              </td>
+              <td class="cs-cell" data-label="CrowdStrike Falcon RTR">
+                <div class="cmd-stack">
+                  <div class="cmd-box">
+                    <code>reg delete &lt;key&gt; &lt;value&gt;</code>
+                    <button type="button" class="copy-btn" data-copy="reg delete <key> <value>" aria-label="Copy CrowdStrike reg delete value command"></button>
+                  </div>
+                  <div>
+                    <div class="cmd-box">
+                      <code>reg delete &lt;key&gt;</code>
+                      <button type="button" class="copy-btn" data-copy="reg delete <key>" aria-label="Copy CrowdStrike reg delete whole key command"></button>
+                    </div>
+                    <span class="cmd-note" style="display:block; margin-top:4px;">(whole key)</span>
+                  </div>
+                </div>
+              </td>
+              <td class="md-cell" data-label="Microsoft Defender Live Response">
+                <div class="cmd-stack">
+                  <div class="cmd-box">
+                    <code>remediate registry &lt;key&gt; &lt;value&gt;</code>
+                    <button type="button" class="copy-btn" data-copy="remediate registry <key> <value>" aria-label="Copy Defender remediate registry command"></button>
+                  </div>
+                  <span class="cmd-note">(via run/runscript with elevated context)</span>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="l2-banner">
+        The Highlighted in pink is Accessible only by L2 Team
+      </div>
+
+      <div class="two-col">
+        <div class="info-panel searchable-block" data-searchable="1.1 file retrieval get getfile retention 7 days session encryption infected">
+          <h3>1.1 File retrieval — where the file goes</h3>
+          <p class="prose">
+            <code>get</code> (RTR) and <code>getfile</code> (Defender) do <strong>NOT</strong> download the file straight to the analyst’s own machine. Both commands copy the file into the EDR vendor’s cloud environment, and the analyst is then given a link to pull it down from there.
+          </p>
+          <p class="prose"><strong>Retention differs by platform:</strong></p>
+          <ul class="sub-list">
+            <li><strong>CrowdStrike:</strong> the retrieved file is held in the Falcon cloud for <strong>7 days</strong>.</li>
+            <li><strong>Defender:</strong> the retrieved file is held only <strong>until the current Live Response session ends</strong>.</li>
+          </ul>
+          <p class="prose" style="margin-bottom:0;">
+            Encryption also differs — CrowdStrike compresses and encrypts the retrieved file, with the archive password defaulting to
+            <span class="inline-cmd-wrap">
+              <code>infected</code>
+              <button type="button" class="copy-btn mini" data-copy="infected" aria-label="Copy infected password"></button>
+            </span>
+            (all lowercase). Defender does <strong>not</strong> encrypt the retrieved file.
+          </p>
+        </div>
+
+        <div class="info-panel searchable-block" data-searchable="1.2 rm remediate permanent deletion quarantine undo cache rollback get getfile">
+          <h3>1.2 rm / remediate — permanent deletion, not quarantine</h3>
+          <p class="prose">
+            Both permanently delete the item — this is <strong>not</strong> a quarantine. Use with extreme caution.
+          </p>
+          <ul class="sub-list">
+            <li>
+              <strong>Defender:</strong> cached in the cloud for the session;
+              <span class="inline-cmd-wrap">
+                <code>undo</code>
+                <button type="button" class="copy-btn mini" data-copy="undo" aria-label="Copy undo command"></button>
+              </span>
+              command restores it but only within that session.
+            </li>
+            <li><strong>CrowdStrike:</strong> no cache — no rollback, ever.</li>
+          </ul>
+          <div class="callout warn" style="margin-bottom:0;">
+            <div class="callout-title">Required Safeguard</div>
+            Always <code>get</code> / <code>getfile</code> the item before deleting it.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════ SECTION 2 ══════════ -->
+    <section class="section" id="section-2">
+      <h2><span class="section-num">2</span> Scheduled Task Investigation</h2>
+
+      <div class="searchable-block" data-searchable="2.1 filesystem location xml c:\windows\system32\tasks ls cat getfile actions triggers">
+        <h3>2.1 Filesystem location</h3>
+        <p class="prose">Scheduled task definitions (XML) are stored on disk regardless of platform:</p>
+        <div class="cmd-box" style="margin-bottom:12px;">
+          <code>C:\Windows\System32\Tasks\</code>
+          <button type="button" class="copy-btn" data-copy="C:\Windows\System32\Tasks\" aria-label="Copy scheduled tasks filesystem path"></button>
+        </div>
+        <p class="prose">
+          Use
+          <span class="inline-cmd-wrap">
+            <code>ls</code>
+            <button type="button" class="copy-btn mini" data-copy="ls" aria-label="Copy ls command"></button>
+          </span>
+          against this path on either platform to spot newly created or recently modified task files, then <code>cat</code> (RTR) or <code>getfile</code> (Defender) the specific task XML to review its <code>&lt;Actions&gt;</code> and <code>&lt;Triggers&gt;</code> blocks for the executed command line.
+        </p>
+      </div>
+
+      <div class="searchable-block" data-searchable="2.2 registry location reg query registry hklm software microsoft windows nt currentversion schedule tested defender">
+        <h3>2.2 Registry location</h3>
+        <p class="prose">
+          Scheduled task metadata is mirrored in the registry, useful when the on-disk XML has been removed but the registration still exists (or vice-versa). Note the syntax difference — CrowdStrike uses the <code>query</code> subcommand, Defender does not:
+        </p>
+
+        <div class="cmd-stack" style="margin-bottom:14px;">
+          <div class="platform-block" data-platform="cs">
+            <div class="cmd-label"><span class="badge badge-cs">CrowdStrike RTR</span></div>
+            <div class="cmd-box">
+              <code>reg query "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule"</code>
+              <button type="button" class="copy-btn" data-copy="reg query &quot;HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule&quot;" aria-label="Copy CrowdStrike Schedule registry command"></button>
+            </div>
+          </div>
+
+          <div class="platform-block" data-platform="md">
+            <div class="cmd-label"><span class="badge badge-md">Defender Live Response</span></div>
+            <div class="cmd-box">
+              <code>registry "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule"</code>
+              <button type="button" class="copy-btn" data-copy="registry &quot;HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule&quot;" aria-label="Copy Defender Schedule registry command"></button>
+            </div>
+          </div>
+
+          <div class="platform-block" data-platform="md">
+            <div class="cmd-label">Tested in Defender Live Response</div>
+            <div class="cmd-box">
+              <code><span class="cmd-prompt">C:\&gt;</span>registry "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule"</code>
+              <button type="button" class="copy-btn" data-copy="registry &quot;HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule&quot;" aria-label="Copy tested Defender Schedule registry command"></button>
+            </div>
+          </div>
+        </div>
+
+        <p class="prose">
+          Cross-reference entries found here against the filesystem listing in 2.1 — a mismatch (registry entry with no corresponding task file, or the reverse) is itself an indicator worth flagging.
+        </p>
+      </div>
+    </section>
+
+    <!-- ══════════ SECTION 3 ══════════ -->
+    <section class="section" id="section-3">
+      <h2><span class="section-num">3</span> Registry Persistence Locations</h2>
+
+      <div class="searchable-block" data-searchable="run-key persistence hkcu software microsoft windows currentversion run startup logon">
+        <p class="prose">
+          In addition to the Scheduled Tasks key above, the following Run-key locations should be checked on every live response engagement, since they are the most common user-level persistence mechanism:
+        </p>
+        <div class="cmd-stack" style="margin-bottom:12px;">
+          <div class="cmd-box">
+            <code>HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion</code>
+            <button type="button" class="copy-btn" data-copy="HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion" aria-label="Copy HKCU CurrentVersion registry path"></button>
+          </div>
+          <div class="cmd-box">
+            <code>HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Run</code>
+            <button type="button" class="copy-btn" data-copy="HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Run" aria-label="Copy HKCU Run registry path"></button>
+          </div>
+        </div>
+        <p class="prose">
+          The “Run” subkey specifically lists applications that auto-start at user logon — review every value for an unfamiliar binary path, an encoded/obfuscated command line, or a path pointing outside Program Files / Windows.
+        </p>
+      </div>
+
+      <div class="searchable-block" data-l2="true" data-searchable="3.1 registry deletion syntax reg delete mytestsubkey mytestvalue whole key destructive l2">
+        <h3>3.1 Registry deletion syntax (reg delete) <span class="badge badge-l2">L2 Team Only</span></h3>
+        <p class="prose">
+          Once a malicious value or key is confirmed, it can be removed directly from the RTR / Live Response session:
+        </p>
+        <div class="cmd-stack" style="margin-bottom:12px;">
+          <div>
+            <div class="cmd-box">
+              <code>reg delete HKLM\Software\MyTestSubKey MyTestValue</code>
+              <button type="button" class="copy-btn" data-copy="reg delete HKLM\Software\MyTestSubKey MyTestValue" aria-label="Copy reg delete single value example"></button>
+            </div>
+            <span class="cmd-note" style="display:block; margin-top:4px;">→ Deletes only the value <code>"MyTestValue"</code></span>
+          </div>
+          <div>
+            <div class="cmd-box">
+              <code>reg delete HKLM\Software\MyTestSubKey</code>
+              <button type="button" class="copy-btn" data-copy="reg delete HKLM\Software\MyTestSubKey" aria-label="Copy reg delete entire key example"></button>
+            </div>
+            <span class="cmd-note" style="display:block; margin-top:4px;">→ Deletes the entire key <code>"MyTestSubKey"</code> (and everything under it)</span>
+          </div>
+        </div>
+        <div class="callout danger">
+          <div class="callout-title">Destructive Operation Warning</div>
+          Always confirm which form is intended before running it — omitting the value name deletes the whole key, which is destructive and cannot be undone from within the session.
+        </div>
+      </div>
+
+      <div class="searchable-block" data-platform="cs" data-searchable="3.2 registry hive availability rtr hkey_local_machine hklm hkey_users hku hkcu user sid run">
+        <h3>3.2 Registry hive availability in RTR</h3>
+        <p class="prose">CrowdStrike RTR only exposes two hives:</p>
+        <div class="hive-grid">
+          <div class="hive-card">
+            <span>HKEY_LOCAL_MACHINE (HKLM)</span>
+            <button type="button" class="copy-btn mini" data-copy="HKLM" aria-label="Copy HKLM"></button>
+          </div>
+          <div class="hive-card">
+            <span>HKEY_USERS (HKU)</span>
+            <button type="button" class="copy-btn mini" data-copy="HKU" aria-label="Copy HKU"></button>
+          </div>
+        </div>
+        <p class="prose">
+          There’s no direct <code>HKCU</code> in an RTR session. Since the Run key lives under <code>HKCU</code>, pull it via
+          <span class="inline-cmd-wrap">
+            <code>HKU\&lt;user SID&gt;\SOFTWARE\Microsoft\Windows\CurrentVersion\Run</code>
+            <button type="button" class="copy-btn mini" data-copy="HKU\<user SID>\SOFTWARE\Microsoft\Windows\CurrentVersion\Run" aria-label="Copy HKU user SID Run key path"></button>
+          </span>
+          instead — list logged-on users’ SIDs under <code>HKU</code> to find the right one.
+        </p>
+      </div>
+    </section>
+
+    <!-- ══════════ SECTION 4 ══════════ -->
+    <section class="section" id="section-4">
+      <h2><span class="section-num">4</span> Advanced Event Search — CrowdStrike (Detailed Process)</h2>
+      <p class="prose">
+        Event search usually comes first — it surfaces the suspicious execution or registry change. RTR then confirms the presence of the file and the associated persistence. The two queries below are the standard, deliberately broad, starting point.
+      </p>
+      <div class="callout">
+        <div class="callout-title">Note</div>
+        There’s no definite order. Use RTR / Event search as required — the objective is to perform RCA for any and every TP’s, i.e., to identify the initial access vector and to list out and remediate all secondary payloads / child processes / dropper &amp; dropped files.
+      </div>
+
+      <div class="query-card searchable-block" data-platform="cs" data-searchable="4.1 query 1 broad file-based search aid hostid generic filename groupby event_simplename processrollup2 commandline asep">
+        <h3>4.1 Query 1 — Broad file-based search</h3>
+        <p class="prose"><strong>Purpose:</strong> list every event for the file name across the host, to build a timeline.</p>
+        <div class="cmd-box multiline" style="margin-bottom:12px;">
+          <pre><code>aid=HostID "Generic FileName"
+| groupBy("#event_simpleName")</code></pre>
+          <button type="button" class="copy-btn" data-copy="aid=HostID &quot;Generic FileName&quot;&#10;| groupBy(&quot;#event_simpleName&quot;)" aria-label="Copy CrowdStrike Query 1"></button>
+        </div>
+        <ul class="sub-list" style="margin-bottom:0;">
+          <li>Run with the host’s <code>aid</code> and the file name.</li>
+          <li>Group by <code>#event_simpleName</code> to see which event types fired.</li>
+          <li>Check <code>ProcessRollup2</code> → <code>CommandLine</code> (how it launched).</li>
+          <li>Check <code>Asep*</code> events → registry updates (persistence).</li>
+        </ul>
+      </div>
+
+      <div class="query-card searchable-block" data-platform="cs" data-searchable="4.2 query 2 child processes secondary payload delivery aid hostid parentbasefilename regsvr32 schtasks rundll32">
+        <h3>4.2 Query 2 — Child processes and secondary payload delivery</h3>
+        <p class="prose"><strong>Purpose:</strong> find everything the file spawned, including DLL registrations and dropped payloads.</p>
+        <div class="cmd-box multiline" style="margin-bottom:12px;">
+          <pre><code>aid=HostID
+| ParentBaseFileName = "FileName"</code></pre>
+          <button type="button" class="copy-btn" data-copy="aid=HostID&#10;| ParentBaseFileName = &quot;FileName&quot;" aria-label="Copy CrowdStrike Query 2"></button>
+        </div>
+        <ul class="sub-list" style="margin-bottom:0;">
+          <li>Filter on <code>ParentBaseFileName</code> to list child processes.</li>
+          <li>Watch for legitimate binaries (<code>regsvr32.exe</code>, <code>schtasks.exe</code>, <code>rundll32.exe</code>) abused for persistence.</li>
+          <li>Check their <code>CommandLine</code> for the exact mechanism.</li>
+          <li>Feed any dropped payload back into Query 1.</li>
+        </ul>
+      </div>
+
+      <div class="searchable-block" data-platform="cs" data-searchable="4.3 using both queries together pivot execution chain persistence footprint">
+        <h3>4.3 Using both queries together</h3>
+        <p class="prose">
+          Both are starting points, not the full investigation. Pivot between them — rerun Query 1 on any new payload, Query 2 on any new parent — until the execution chain and persistence footprint are fully mapped.
+        </p>
+      </div>
+    </section>
+
+    <!-- ══════════ SECTION 5 ══════════ -->
+    <section class="section" id="section-5">
+      <h2><span class="section-num">5</span> Summary Checklist</h2>
+      <div class="checklist-header">
+        <span class="checklist-progress" id="checklistProgress">0 / 7 completed</span>
+        <button type="button" class="checklist-reset" id="checklistReset">Reset checklist</button>
+      </div>
+
+      <div class="checklist" id="summaryChecklist">
+        <label class="check-item" data-step="1">
+          <input type="checkbox" id="chk-1">
+          <span class="check-text">Confirm host and establish live response session (RTR or Defender Live Response).</span>
+        </label>
+        <label class="check-item" data-step="2">
+          <input type="checkbox" id="chk-2">
+          <span class="check-text"><code>cd</code> / <code>ls</code> to the relevant directory (<code>ls</code> works on both platforms); <code>cat</code> (RTR) / <code>getfile</code> (Defender) the file(s) of interest.</span>
+        </label>
+        <label class="check-item" data-step="3">
+          <input type="checkbox" id="chk-3">
+          <span class="check-text">Check <code>C:\Windows\System32\Tasks\</code> and the Schedule registry key for persistence.</span>
+        </label>
+        <label class="check-item" data-step="4">
+          <input type="checkbox" id="chk-4">
+          <span class="check-text">Check the Run key for startup persistence — <code>HKCU</code> directly on Defender, <code>HKU\&lt;SID&gt;</code> on CS RTR (no direct <code>HKCU</code> in RTR).</span>
+        </label>
+        <label class="check-item" data-step="5">
+          <input type="checkbox" id="chk-5">
+          <span class="check-text"><code>kill</code> any malicious running process; <code>get</code> / <code>getfile</code> the file first, then <code>rm</code> / <code>remediate</code> to permanently delete it once fully analysed — this is not a quarantine and, on CrowdStrike, cannot be undone.</span>
+        </label>
+        <label class="check-item" data-step="6">
+          <input type="checkbox" id="chk-6">
+          <span class="check-text"><code>reg delete</code> confirmed-malicious registry values/keys — verify value vs. whole-key scope first.</span>
+        </label>
+        <label class="check-item" data-step="7">
+          <input type="checkbox" id="chk-7">
+          <span class="check-text">Pivot to CrowdStrike event search: Query 1 (file-based) → review <code>ProcessRollup</code> / <code>Asep</code> events → Query 2 (child processes) → identify persistence and secondary payloads → repeat until RCA is complete.</span>
+        </label>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">⚔️ GCC SOC India</footer>
+</div>
+
+<div class="toast" id="copyToast" role="status" aria-live="polite"></div>
+
+<script>
+  (function () {
+    var COPY_ICON = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"></rect><path d="M10.5 5.5V4a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5"></path></svg>';
+    var CHECK_ICON = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5"></path></svg>';
+
+    var toastEl = document.getElementById('copyToast');
+    var toastTimer = null;
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () {
+        toastEl.classList.remove('show');
+      }, 1800);
+    }
+
+    function fallbackCopy(text) {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      return ok;
+    }
+
+    function renderCopyLabel(btn, copied) {
+      var isMini = btn.classList.contains('mini');
+      if (copied) {
+        btn.innerHTML = CHECK_ICON + (isMini ? '' : '<span>Copied</span>');
+      } else {
+        btn.innerHTML = COPY_ICON + (isMini ? '' : '<span>Copy</span>');
+      }
+    }
+
+    var buttons = document.querySelectorAll('.copy-btn');
+    buttons.forEach(function (btn) {
+      renderCopyLabel(btn, false);
+      btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var text = btn.getAttribute('data-copy') || '';
+        if (!text) return;
+
+        var done = function () {
+          btn.classList.add('copied');
+          renderCopyLabel(btn, true);
+          var preview = text.replace(/\s+/g, ' ');
+          if (preview.length > 56) preview = preview.slice(0, 56) + '…';
+          showToast('Copied: ' + preview);
+          clearTimeout(btn._resetTimer);
+          btn._resetTimer = setTimeout(function () {
+            btn.classList.remove('copied');
+            renderCopyLabel(btn, false);
+          }, 1600);
+        };
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done).catch(function () {
+            if (fallbackCopy(text)) done();
+            else showToast('Copy failed — select command manually');
+          });
+        } else {
+          if (fallbackCopy(text)) done();
+          else showToast('Copy failed — select command manually');
+        }
+      });
+    });
+
+    /* ── FILTER & SEARCH ── */
+    var searchInput = document.getElementById('commandSearch');
+    var searchClear = document.getElementById('searchClear');
+    var commandTable = document.getElementById('commandTable');
+    var commandTableWrap = document.getElementById('commandTableWrap');
+    var matchStatus = document.getElementById('matchStatus');
+    var emptyState = document.getElementById('emptyState');
+
+    var platformMode = 'all'; // 'all' | 'cs' | 'md'
+    var l2Only = false;
+
+    var platformButtons = document.querySelectorAll('[data-filter]');
+    var l2ToggleBtn = document.getElementById('filterL2');
+
+    function applyFilters() {
+      var q = searchInput.value.trim().toLowerCase();
+      searchClear.classList.toggle('visible', q.length > 0);
+
+      commandTable.classList.toggle('mode-cs', platformMode === 'cs');
+      commandTable.classList.toggle('mode-md', platformMode === 'md');
+
+      // Filter table rows
+      var rows = commandTable.querySelectorAll('tbody tr');
+      var visibleRows = 0;
+      rows.forEach(function (row) {
+        var isL2 = row.getAttribute('data-l2') === 'true';
+        var hay = (row.getAttribute('data-searchable') + ' ' + row.textContent).toLowerCase();
+        var matchSearch = !q || hay.indexOf(q) !== -1;
+        var matchL2 = !l2Only || isL2;
+        var show = matchSearch && matchL2;
+        row.classList.toggle('filter-hidden', !show);
+        if (show) visibleRows++;
+      });
+      commandTableWrap.classList.toggle('filter-hidden', visibleRows === 0);
+
+      // Filter platform-specific blocks in sections 2-4
+      document.querySelectorAll('.platform-block').forEach(function (el) {
+        var p = el.getAttribute('data-platform');
+        var show = platformMode === 'all' || platformMode === p;
+        el.classList.toggle('filter-hidden', !show);
+      });
+
+      // Filter searchable blocks in sections 1.1, 1.2, 2, 3, 4
+      var visibleBlocks = 0;
+      document.querySelectorAll('.searchable-block').forEach(function (block) {
+        var isL2 = block.getAttribute('data-l2') === 'true';
+        var p = block.getAttribute('data-platform');
+        var hay = ((block.getAttribute('data-searchable') || '') + ' ' + block.textContent).toLowerCase();
+        var matchSearch = !q || hay.indexOf(q) !== -1;
+        var matchL2 = !l2Only || isL2;
+        var matchPlatform = !p || platformMode === 'all' || platformMode === p;
+        var show = matchSearch && matchL2 && matchPlatform;
+        block.classList.toggle('filter-hidden', !show);
+        if (show) visibleBlocks++;
+      });
+
+      // Toggle section visibility cleanly during active search/L2 filter
+      var visibleSections = 0;
+      document.querySelectorAll('.section').forEach(function (sec) {
+        if (sec.id === 'section-5') {
+          var showChecklist = !q && !l2Only;
+          sec.classList.toggle('filter-hidden', !showChecklist);
+          if (showChecklist) visibleSections++;
+          return;
+        }
+        if (sec.id === 'section-1') {
+          var sec1SubVisible = sec.querySelectorAll('.searchable-block:not(.filter-hidden)').length;
+          var showSec1 = visibleRows > 0 || sec1SubVisible > 0;
+          sec.classList.toggle('filter-hidden', !showSec1);
+          if (showSec1) visibleSections++;
+          return;
+        }
+        var subVisible = sec.querySelectorAll('.searchable-block:not(.filter-hidden)').length;
+        var showSec = subVisible > 0;
+        sec.classList.toggle('filter-hidden', !showSec);
+        if (showSec) visibleSections++;
+      });
+
+      emptyState.classList.toggle('visible', visibleRows === 0 && visibleBlocks === 0 && (q.length > 0 || l2Only));
+
+      if (q || l2Only || platformMode !== 'all') {
+        matchStatus.textContent = visibleRows + ' row' + (visibleRows === 1 ? '' : 's') + ' · ' + visibleBlocks + ' note' + (visibleBlocks === 1 ? '' : 's');
+      } else {
+        matchStatus.textContent = '10 commands · 5 sections';
+      }
+    }
+
+    searchInput.addEventListener('input', applyFilters);
+    searchClear.addEventListener('click', function () {
+      searchInput.value = '';
+      searchInput.focus();
+      applyFilters();
+    });
+
+    platformButtons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        platformMode = btn.getAttribute('data-filter');
+        platformButtons.forEach(function (b) { b.classList.toggle('active', b === btn); });
+        applyFilters();
+      });
+    });
+
+    l2ToggleBtn.addEventListener('click', function () {
+      l2Only = !l2Only;
+      l2ToggleBtn.classList.toggle('active', l2Only);
+      applyFilters();
+    });
+
+    /* ── INTERACTIVE CHECKLIST ── */
+    var STORAGE_KEY = 'tines_rtr_checklist_v1';
+    var checkboxes = document.querySelectorAll('#summaryChecklist input[type="checkbox"]');
+    var progressEl = document.getElementById('checklistProgress');
+    var resetBtn = document.getElementById('checklistReset');
+
+    function loadChecklist() {
+      try {
+        var raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveChecklist(state) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function updateChecklistUI() {
+      var done = 0;
+      var state = {};
+      checkboxes.forEach(function (cb) {
+        var checked = cb.checked;
+        cb.closest('.check-item').classList.toggle('done', checked);
+        state[cb.id] = checked;
+        if (checked) done++;
+      });
+      progressEl.textContent = done + ' / ' + checkboxes.length + ' completed';
+      saveChecklist(state);
+    }
+
+    var saved = loadChecklist();
+    checkboxes.forEach(function (cb) {
+      if (saved[cb.id]) cb.checked = true;
+      cb.addEventListener('change', updateChecklistUI);
+    });
+    updateChecklistUI();
+
+    resetBtn.addEventListener('click', function () {
+      checkboxes.forEach(function (cb) { cb.checked = false; });
+      updateChecklistUI();
+    });
+  })();
+</script>
+</body>
+</html>
